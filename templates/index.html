@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatGPT Sentiment Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto p-6">
+        <h1 class="text-3xl font-bold text-center mb-6">ChatGPT Sentiment Analysis</h1>
+
+        <!-- Sentiment Distribution Chart -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-4">Sentiment Distribution</h2>
+            <canvas id="sentimentChart"></canvas>
+        </div>
+
+        <!-- PCA Clusters -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-4">KMeans Clustering (PCA 2D)</h2>
+            <img src="/static/images/pca_clusters.png" alt="PCA Clusters" class="w-full h-auto">
+        </div>
+
+        <!-- Top Words -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4">Top Positive Words</h2>
+                <canvas id="positiveWordsChart"></canvas>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4">Top Negative Words</h2>
+                <canvas id="negativeWordsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch and plot sentiment distribution
+        fetch('/api/sentiment_counts')
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('sentimentChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Positive', 'Neutral', 'Negative'],
+                        datasets: [{
+                            label: 'Number of Responses',
+                            data: [
+                                data['Positive'] || 0,
+                                data['Neutral'] || 0,
+                                data['Negative'] || 0
+                            ],
+                            backgroundColor: ['#4CAF50', '#FFC107', '#F44336']
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            });
+
+        // Fetch and plot top positive words
+        fetch('/api/top_positive_words')
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('positiveWordsChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(item => item.word),
+                        datasets: [{
+                            label: 'Count',
+                            data: data.map(item => item.count),
+                            backgroundColor: '#4CAF50'
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        scales: {
+                            x: { beginAtZero: true }
+                        }
+                    }
+                });
+            });
+
+        // Fetch and plot top negative words
+        fetch('/api/top_negative_words')
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('negativeWordsChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(item => item.word),
+                        datasets: [{
+                            label: 'Count',
+                            data: data.map(item => item.count),
+                            backgroundColor: '#F44336'
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        scales: {
+                            x: { beginAtZero: true }
+                        }
+                    }
+                });
+            });
+    </script>
+</body>
+</html>
